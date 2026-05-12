@@ -1,0 +1,733 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>広告クリエイティブ分析ダッシュボード</title>
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:opsz,wght@9..40,300;9..40,400;9..40,500;9..40,600&family=DM+Mono:wght@400;500&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.js"></script>
+<style>
+:root {
+  --bg:#F7F6F2;--surface:#FFFFFF;--surface2:#F0EEE8;--surface3:#E8E6DF;
+  --border:rgba(0,0,0,0.08);--border-md:rgba(0,0,0,0.14);
+  --text-primary:#1A1916;--text-secondary:#6B6861;--text-muted:#A09D97;
+  --meta:#0066FF;--meta-bg:#EAF0FF;--meta-text:#0044BB;
+  --tiktok-bg:#E8E8E8;--tiktok-text:#1A1916;
+  --google:#E8400C;--google-bg:#FDEEE9;--google-text:#B83009;
+  --green:#0D7A52;--green-bg:#E3F5EE;
+  --red:#C0392B;--red-bg:#FDECEA;
+  --amber:#8B5E00;--amber-bg:#FFF4DC;
+  --radius-sm:6px;--radius-md:10px;--radius-lg:14px;
+  --shadow-sm:0 1px 3px rgba(0,0,0,0.06),0 1px 2px rgba(0,0,0,0.04);
+  --shadow-md:0 4px 16px rgba(0,0,0,0.10),0 2px 4px rgba(0,0,0,0.05);
+  --font:'DM Sans',sans-serif;--mono:'DM Mono',monospace;
+  --ease:0.17s ease;
+}
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0;}
+body{font-family:var(--font);background:var(--bg);color:var(--text-primary);font-size:14px;line-height:1.5;min-height:100vh;}
+button,select,input{font-family:var(--font);}
+
+.layout{display:grid;grid-template-columns:220px 1fr;min-height:100vh;}
+
+/* sidebar */
+.sidebar{background:var(--surface);border-right:1px solid var(--border);display:flex;flex-direction:column;position:sticky;top:0;height:100vh;overflow-y:auto;}
+.sb-logo{padding:18px 18px 14px;border-bottom:1px solid var(--border);}
+.wordmark{font-size:13px;font-weight:600;letter-spacing:-0.02em;display:flex;align-items:center;gap:8px;}
+.logo-dot{width:8px;height:8px;border-radius:50%;background:var(--text-primary);flex-shrink:0;}
+.logo-sub{font-size:10px;color:var(--text-muted);margin-top:3px;font-family:var(--mono);}
+.sb-nav{padding:12px 10px 8px;}
+.nav-lbl{font-size:9px;font-weight:600;letter-spacing:0.1em;text-transform:uppercase;color:var(--text-muted);padding:0 8px;margin-bottom:5px;}
+.nav-item{display:flex;align-items:center;gap:9px;padding:7px 10px;border-radius:var(--radius-sm);font-size:13px;color:var(--text-secondary);cursor:pointer;transition:background var(--ease),color var(--ease);border:none;background:transparent;width:100%;text-align:left;}
+.nav-item:hover{background:var(--surface2);color:var(--text-primary);}
+.nav-item.active{background:var(--text-primary);color:#fff;}
+.nav-icon{font-size:14px;width:18px;text-align:center;flex-shrink:0;}
+.sb-filters{padding:14px 12px 16px;border-top:1px solid var(--border);margin-top:auto;}
+.f-group{margin-bottom:11px;}
+.f-lbl{font-size:10px;font-weight:600;letter-spacing:0.06em;text-transform:uppercase;color:var(--text-muted);margin-bottom:4px;display:block;}
+.f-sel{width:100%;appearance:none;background:var(--surface2) url("data:image/svg+xml,%3Csvg width='10' height='6' fill='none' xmlns='http://www.w3.org/2000/svg'%3E%3Cpath d='M1 1l4 4 4-4' stroke='%236B6861' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") no-repeat right 9px center;border:1px solid var(--border);border-radius:var(--radius-sm);font-size:12px;color:var(--text-primary);padding:6px 26px 6px 9px;cursor:pointer;}
+.f-sel:focus{outline:2px solid var(--text-primary);outline-offset:2px;}
+.live-badge{display:inline-flex;align-items:center;gap:5px;background:var(--green-bg);color:var(--green);font-size:10px;font-weight:600;letter-spacing:0.05em;padding:3px 8px;border-radius:99px;font-family:var(--mono);}
+.live-dot{width:5px;height:5px;border-radius:50%;background:var(--green);animation:pulse 1.8s ease-in-out infinite;}
+@keyframes pulse{0%,100%{opacity:1;transform:scale(1);}50%{opacity:0.35;transform:scale(0.75);}}
+
+/* main */
+.main{display:flex;flex-direction:column;min-height:100vh;}
+.top-header{background:var(--surface);border-bottom:1px solid var(--border);padding:13px 26px;display:flex;align-items:center;justify-content:space-between;position:sticky;top:0;z-index:20;}
+.hd-title{font-size:15px;font-weight:600;letter-spacing:-0.02em;}
+.hd-meta{font-size:11px;color:var(--text-muted);margin-top:1px;}
+.hd-right{display:flex;align-items:center;gap:10px;}
+.hbtn{display:flex;align-items:center;gap:5px;padding:7px 13px;border-radius:var(--radius-sm);font-size:12px;font-weight:500;cursor:pointer;border:1px solid var(--border-md);background:var(--surface);color:var(--text-secondary);transition:all var(--ease);}
+.hbtn:hover{background:var(--surface2);color:var(--text-primary);}
+.hbtn.primary{background:var(--text-primary);color:#fff;border-color:var(--text-primary);}
+.hbtn.primary:hover{opacity:0.82;}
+
+.page{display:none;padding:22px 26px 40px;}
+.page.active{display:block;}
+
+@keyframes fadeUp{from{opacity:0;transform:translateY(8px);}to{opacity:1;transform:translateY(0);}}
+.anim{animation:fadeUp 0.32s ease both;}
+
+/* KPI */
+.kpi-row{display:grid;grid-template-columns:repeat(4,1fr);gap:11px;margin-bottom:22px;}
+.kpi-card{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius-lg);padding:15px 17px;box-shadow:var(--shadow-sm);transition:box-shadow var(--ease),transform var(--ease);}
+.kpi-card:hover{box-shadow:var(--shadow-md);transform:translateY(-1px);}
+.kpi-lbl{font-size:10px;font-weight:600;letter-spacing:0.08em;text-transform:uppercase;color:var(--text-muted);margin-bottom:5px;}
+.kpi-val{font-size:26px;font-weight:600;letter-spacing:-0.03em;line-height:1;margin-bottom:5px;font-feature-settings:"tnum";}
+.kpi-delta{font-size:11px;font-weight:500;display:flex;align-items:center;gap:3px;}
+.up{color:var(--green);}.dn{color:var(--red);}
+
+/* section header */
+.sec-hdr{display:flex;align-items:center;justify-content:space-between;margin-bottom:13px;}
+.sec-title{font-size:13px;font-weight:600;letter-spacing:-0.01em;}
+.sec-desc{font-size:11px;color:var(--text-muted);margin-top:1px;}
+.vtoggle{display:flex;background:var(--surface2);border-radius:var(--radius-sm);padding:2px;}
+.vtbtn{padding:4px 11px;border-radius:5px;font-size:11px;font-weight:500;cursor:pointer;border:none;background:transparent;color:var(--text-secondary);transition:all var(--ease);}
+.vtbtn.active{background:var(--surface);color:var(--text-primary);box-shadow:0 1px 3px rgba(0,0,0,0.09);}
+
+/* creative grid */
+.cgrid{display:grid;grid-template-columns:repeat(3,1fr);gap:13px;margin-bottom:22px;}
+.ccard{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius-lg);overflow:hidden;box-shadow:var(--shadow-sm);transition:box-shadow var(--ease),transform var(--ease),border-color var(--ease);cursor:pointer;}
+.ccard:hover{box-shadow:var(--shadow-md);transform:translateY(-2px);border-color:var(--border-md);}
+.ccard.best{border-color:rgba(13,122,82,0.3);box-shadow:0 0 0 2px rgba(13,122,82,0.07),var(--shadow-sm);}
+.cthumb{width:100%;aspect-ratio:4/3;display:flex;align-items:center;justify-content:center;position:relative;overflow:hidden;}
+.tp{background:linear-gradient(135deg,#EDE9FE,#DDD6FE);}
+.te{background:linear-gradient(135deg,#D1FAE5,#A7F3D0);}
+.ta{background:linear-gradient(135deg,#FEF3C7,#FDE68A);}
+.tr2{background:linear-gradient(135deg,#FFE4E6,#FECDD3);}
+.ts{background:linear-gradient(135deg,#E0F2FE,#BAE6FD);}
+.ticon{font-size:48px;opacity:0.82;transition:transform 0.28s ease;}
+.ccard:hover .ticon{transform:scale(1.1);}
+.thumb-tl{position:absolute;top:7px;left:7px;display:flex;align-items:center;gap:4px;}
+.cid-lbl{background:rgba(0,0,0,0.52);color:#fff;font-size:10px;font-family:var(--mono);padding:2px 6px;border-radius:4px;font-weight:500;}
+.best-lbl{background:var(--green);color:#fff;font-size:9px;font-weight:700;letter-spacing:0.06em;padding:2px 6px;border-radius:4px;text-transform:uppercase;}
+.cbody{padding:13px 13px 11px;}
+.cname{font-size:12px;font-weight:600;color:var(--text-primary);margin-bottom:10px;letter-spacing:-0.01em;line-height:1.4;}
+.mcompare{display:grid;grid-template-columns:repeat(3,1fr);gap:4px;margin-bottom:9px;}
+.mcol{background:var(--bg);border-radius:var(--radius-sm);padding:7px 5px;text-align:center;}
+.mbr{margin-bottom:4px;}
+.mbadge{display:inline-flex;align-items:center;font-size:10px;font-weight:600;padding:2px 6px;border-radius:99px;font-family:var(--mono);}
+.bm{background:var(--meta-bg);color:var(--meta-text);}
+.bt{background:var(--tiktok-bg);color:var(--tiktok-text);}
+.bg2{background:var(--google-bg);color:var(--google-text);}
+.mpv{font-size:15px;font-weight:600;letter-spacing:-0.02em;font-feature-settings:"tnum";line-height:1;margin-bottom:2px;}
+.mmn{font-size:9px;color:var(--text-muted);font-family:var(--mono);text-transform:uppercase;letter-spacing:0.04em;}
+.msub{font-size:10px;color:var(--text-secondary);margin-top:2px;}
+.wtags{display:flex;flex-wrap:wrap;gap:4px;}
+.wtag{font-size:10px;font-weight:500;padding:2px 7px;border-radius:99px;display:inline-flex;align-items:center;gap:2px;}
+.tg{background:var(--green-bg);color:var(--green);}
+.tb2{background:var(--meta-bg);color:var(--meta-text);}
+.tamb{background:var(--amber-bg);color:var(--amber);}
+.tred{background:var(--red-bg);color:var(--red);}
+
+/* chart box */
+.chart-box{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius-lg);padding:17px 19px;box-shadow:var(--shadow-sm);margin-bottom:20px;}
+
+/* bars */
+.bar-row{display:flex;align-items:center;gap:11px;margin-bottom:11px;}
+.bar-lbl{width:78px;flex-shrink:0;display:flex;align-items:center;gap:6px;font-size:12px;font-weight:500;}
+.bar-track{flex:1;height:8px;background:var(--surface2);border-radius:99px;overflow:hidden;}
+.bar-fill{height:100%;border-radius:99px;transition:width 0.9s cubic-bezier(0.22,1,0.36,1);}
+.bf-m{background:var(--meta);}
+.bf-g{background:var(--google);}
+.bf-t{background:#555;}
+.bar-val{width:74px;text-align:right;font-size:12px;font-weight:600;font-family:var(--mono);}
+.bar-pct{width:36px;text-align:right;font-size:11px;color:var(--text-muted);}
+
+/* table */
+.tbox{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius-lg);overflow:hidden;box-shadow:var(--shadow-sm);margin-bottom:20px;}
+.thdr{padding:13px 17px;border-bottom:1px solid var(--border);display:flex;align-items:center;justify-content:space-between;}
+.twrap{overflow-x:auto;}
+table{width:100%;border-collapse:collapse;}
+thead tr{background:var(--bg);}
+th{text-align:left;padding:8px 11px;font-size:10px;font-weight:600;letter-spacing:0.07em;text-transform:uppercase;color:var(--text-muted);border-bottom:1px solid var(--border);white-space:nowrap;cursor:pointer;user-select:none;transition:color var(--ease);}
+th:hover{color:var(--text-primary);}
+th:first-child{padding-left:17px;}th:last-child{padding-right:17px;}
+td{padding:10px 11px;font-size:12px;border-bottom:1px solid var(--border);color:var(--text-secondary);vertical-align:middle;}
+td:first-child{padding-left:17px;font-weight:500;color:var(--text-primary);}td:last-child{padding-right:17px;}
+tr:last-child td{border-bottom:none;}
+tr:hover td{background:var(--bg);}
+.num{font-family:var(--mono);font-size:12px;font-weight:500;}
+.best-c{color:var(--green);font-weight:600;}
+.worst-c{color:var(--red);}
+.sarrow{margin-left:3px;opacity:0.4;font-size:10px;}
+.sarrow.on{opacity:1;}
+.no-data{text-align:center;padding:32px;color:var(--text-muted);font-size:13px;}
+
+/* insight */
+.ins-panel{background:var(--text-primary);border-radius:var(--radius-lg);padding:17px 19px;}
+.ins-hdr{display:flex;align-items:center;gap:8px;margin-bottom:13px;}
+.ins-icon{width:26px;height:26px;border-radius:var(--radius-sm);background:rgba(255,255,255,0.1);display:flex;align-items:center;justify-content:center;font-size:13px;}
+.ins-title{font-size:12px;font-weight:600;color:#fff;}
+.ins-sub{font-size:10px;color:rgba(255,255,255,0.4);margin-top:1px;}
+.ins-items{display:flex;flex-direction:column;gap:7px;}
+.ins-item{background:rgba(255,255,255,0.06);border:1px solid rgba(255,255,255,0.08);border-radius:var(--radius-sm);padding:9px 11px;display:flex;align-items:flex-start;gap:9px;}
+.idot{width:6px;height:6px;border-radius:50%;flex-shrink:0;margin-top:5px;}
+.dg{background:#34D399;}.da{background:#FBBF24;}.dr{background:#F87171;}
+.itext{font-size:12px;line-height:1.5;color:rgba(255,255,255,0.78);}
+.itext strong{color:#fff;font-weight:600;}
+
+.bottom-row{display:grid;grid-template-columns:1fr 1fr;gap:13px;}
+
+/* modal */
+.modal-overlay{display:none;position:fixed;inset:0;background:rgba(0,0,0,0.42);z-index:100;align-items:center;justify-content:center;}
+.modal-overlay.open{display:flex;}
+.modal{background:var(--surface);border-radius:var(--radius-lg);width:700px;max-width:95vw;max-height:90vh;overflow-y:auto;box-shadow:0 20px 60px rgba(0,0,0,0.18);animation:fadeUp 0.2s ease;}
+.modal-hdr{padding:18px 20px 14px;border-bottom:1px solid var(--border);display:flex;align-items:flex-start;justify-content:space-between;position:sticky;top:0;background:var(--surface);z-index:1;}
+.modal-title{font-size:15px;font-weight:600;letter-spacing:-0.02em;}
+.modal-meta{font-size:11px;color:var(--text-muted);margin-top:3px;}
+.modal-close{width:28px;height:28px;border-radius:var(--radius-sm);border:1px solid var(--border-md);background:var(--surface);cursor:pointer;font-size:16px;color:var(--text-secondary);display:flex;align-items:center;justify-content:center;transition:all var(--ease);}
+.modal-close:hover{background:var(--surface2);}
+.modal-body{padding:18px 20px 22px;}
+.modal-kpis{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-bottom:18px;}
+.mkpi{background:var(--bg);border-radius:var(--radius-md);padding:12px 14px;}
+.mkpi-lbl{font-size:10px;font-weight:600;letter-spacing:0.07em;text-transform:uppercase;color:var(--text-muted);margin-bottom:4px;}
+.mkpi-val{font-size:20px;font-weight:600;letter-spacing:-0.02em;font-feature-settings:"tnum";}
+.msec{font-size:10px;font-weight:600;letter-spacing:0.07em;text-transform:uppercase;color:var(--text-muted);margin-bottom:8px;}
+
+/* creative manage */
+.page-tools{display:flex;align-items:center;gap:10px;margin-bottom:18px;}
+.sbox{display:flex;align-items:center;gap:8px;background:var(--surface);border:1px solid var(--border-md);border-radius:var(--radius-sm);padding:7px 12px;flex:1;max-width:300px;}
+.sbox input{border:none;outline:none;background:transparent;font-size:13px;color:var(--text-primary);width:100%;}
+.sbox input::placeholder{color:var(--text-muted);}
+.cman-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;}
+.cman-card{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius-lg);overflow:hidden;box-shadow:var(--shadow-sm);cursor:pointer;transition:box-shadow var(--ease),transform var(--ease);}
+.cman-card:hover{box-shadow:var(--shadow-md);transform:translateY(-2px);}
+.cman-thumb{aspect-ratio:3/2;display:flex;align-items:center;justify-content:center;font-size:36px;}
+.cman-body{padding:10px 12px;}
+.cman-name{font-size:12px;font-weight:600;margin-bottom:5px;color:var(--text-primary);}
+.cman-id{font-size:10px;color:var(--text-muted);font-family:var(--mono);margin-bottom:7px;}
+.cman-stats{display:flex;flex-direction:column;gap:3px;}
+.cman-stat{display:flex;justify-content:space-between;font-size:11px;}
+.cs-lbl{color:var(--text-muted);}
+.cs-val{font-family:var(--mono);font-weight:500;color:var(--text-primary);}
+.sbadge{display:inline-flex;align-items:center;gap:4px;font-size:10px;font-weight:600;padding:2px 7px;border-radius:99px;margin-top:7px;}
+.s-active{background:var(--green-bg);color:var(--green);}
+.s-paused{background:var(--amber-bg);color:var(--amber);}
+.s-stopped{background:var(--red-bg);color:var(--red);}
+
+/* media report */
+.media-tabs{display:flex;border-bottom:1px solid var(--border);margin-bottom:18px;}
+.media-tab{padding:9px 18px;font-size:13px;font-weight:500;cursor:pointer;border:none;background:transparent;color:var(--text-muted);border-bottom:2px solid transparent;margin-bottom:-1px;transition:all var(--ease);}
+.media-tab.active{color:var(--text-primary);border-bottom-color:var(--text-primary);}
+.media-tab:hover:not(.active){color:var(--text-secondary);}
+.mrep-kpis{display:grid;grid-template-columns:repeat(4,1fr);gap:11px;margin-bottom:18px;}
+
+/* toast */
+.toast{position:fixed;bottom:24px;right:24px;background:var(--text-primary);color:#fff;font-size:13px;font-weight:500;padding:11px 18px;border-radius:var(--radius-md);box-shadow:var(--shadow-md);z-index:200;transform:translateY(10px);opacity:0;transition:all 0.25s ease;pointer-events:none;}
+.toast.show{transform:translateY(0);opacity:1;}
+
+.mini-badge{display:inline-flex;align-items:center;font-size:10px;font-weight:600;padding:2px 7px;border-radius:99px;font-family:var(--mono);}
+</style>
+</head>
+<body>
+
+<div class="toast" id="toast"></div>
+
+<div class="modal-overlay" id="modal" onclick="if(event.target===this)closeModal()">
+  <div class="modal" id="modal-inner"></div>
+</div>
+
+<div class="layout">
+
+<!-- SIDEBAR -->
+<aside class="sidebar">
+  <div class="sb-logo">
+    <div class="wordmark"><span class="logo-dot"></span>AD Analytics</div>
+    <div class="logo-sub">DEMO v1.0</div>
+  </div>
+  <div class="sb-nav">
+    <div class="nav-lbl">メニュー</div>
+    <button class="nav-item active" onclick="showPage('dashboard',this)"><span class="nav-icon">⬛</span>ダッシュボード</button>
+    <button class="nav-item" onclick="showPage('creatives',this)"><span class="nav-icon">🎨</span>クリエイティブ管理</button>
+    <button class="nav-item" onclick="showPage('media',this)"><span class="nav-icon">📊</span>媒体別レポート</button>
+    <button class="nav-item" onclick="showPage('audience',this)"><span class="nav-icon">👥</span>オーディエンス</button>
+  </div>
+  <div class="sb-filters">
+    <div class="f-group">
+      <label class="f-lbl">案件</label>
+      <select class="f-sel" id="f-project" onchange="applyFilters()">
+        <option value="all">全案件</option>
+        <option value="A" selected>案件A：美容液</option>
+        <option value="B">案件B：スキンケア</option>
+        <option value="C">案件C：サプリ</option>
+      </select>
+    </div>
+    <div class="f-group">
+      <label class="f-lbl">媒体</label>
+      <select class="f-sel" id="f-media" onchange="applyFilters()">
+        <option value="all">全媒体</option>
+        <option value="Meta">Meta</option>
+        <option value="TikTok">TikTok</option>
+        <option value="Google">Google</option>
+      </select>
+    </div>
+    <div class="f-group">
+      <label class="f-lbl">オーディエンス</label>
+      <select class="f-sel" id="f-aud" onchange="applyFilters()">
+        <option value="all">全オーディエンス</option>
+        <option value="20代女性">20代女性</option>
+        <option value="30代女性">30代女性</option>
+        <option value="類似">類似オーディエンス</option>
+      </select>
+    </div>
+    <div class="f-group">
+      <label class="f-lbl">期間</label>
+      <select class="f-sel" id="f-period" onchange="applyFilters()">
+        <option value="7">過去7日</option>
+        <option value="14" selected>過去14日</option>
+        <option value="30">過去30日</option>
+      </select>
+    </div>
+    <div style="display:flex;align-items:center;justify-content:space-between;margin-top:12px;">
+      <span class="f-lbl" style="margin-bottom:0;">データ更新</span>
+      <span class="live-badge"><span class="live-dot"></span>LIVE</span>
+    </div>
+    <div style="font-size:10px;color:var(--text-muted);margin-top:4px;font-family:var(--mono)" id="last-upd">最終取得: 2分前</div>
+  </div>
+</aside>
+
+<!-- MAIN -->
+<div class="main">
+  <header class="top-header">
+    <div>
+      <div class="hd-title" id="pg-title">クリエイティブ横断分析</div>
+      <div class="hd-meta" id="pg-meta">案件A：美容液 ／ 過去14日間 ／ 全オーディエンス</div>
+    </div>
+    <div class="hd-right">
+      <button class="hbtn" onclick="exportCSV()">📥 CSV出力</button>
+      <button class="hbtn" onclick="showToast('共有URLをコピーしました')">🔗 共有</button>
+      <button class="hbtn primary" onclick="showToast('クリエイティブ追加（デモ未実装）')">＋ 追加</button>
+    </div>
+  </header>
+
+  <!-- PAGE: Dashboard -->
+  <div class="page active anim" id="page-dashboard">
+    <div class="kpi-row anim">
+      <div class="kpi-card"><div class="kpi-lbl">CV数（合計）</div><div class="kpi-val" id="k-cv">—</div><div class="kpi-delta up" id="k-cv-d"></div></div>
+      <div class="kpi-card"><div class="kpi-lbl">CPA（平均）</div><div class="kpi-val" id="k-cpa">—</div><div class="kpi-delta up" id="k-cpa-d"></div></div>
+      <div class="kpi-card"><div class="kpi-lbl">CTR（平均）</div><div class="kpi-val" id="k-ctr">—</div><div class="kpi-delta dn" id="k-ctr-d"></div></div>
+      <div class="kpi-card"><div class="kpi-lbl">CVR（平均）</div><div class="kpi-val" id="k-cvr">—</div><div class="kpi-delta up" id="k-cvr-d"></div></div>
+    </div>
+
+    <div class="sec-hdr anim">
+      <div><div class="sec-title">クリエイティブ別 × 媒体横断比較</div><div class="sec-desc">同一素材を媒体横断で評価 — カードをクリックで詳細</div></div>
+      <div class="vtoggle">
+        <button class="vtbtn active" id="vt-g" onclick="switchView('grid')">グリッド</button>
+        <button class="vtbtn" id="vt-t" onclick="switchView('table')">テーブル</button>
+      </div>
+    </div>
+
+    <div id="view-grid" class="cgrid anim"></div>
+    <div id="view-table" style="display:none;margin-bottom:22px;">
+      <div class="tbox"><div class="twrap"><table><thead><tr id="ct-head"></tr></thead><tbody id="ct-body"></tbody></table></div></div>
+    </div>
+
+    <div class="chart-box anim">
+      <div class="sec-hdr" style="margin-bottom:12px;">
+        <div><div class="sec-title">媒体別 CV数シェア</div><div class="sec-desc" id="cv-ttl">全媒体合計</div></div>
+      </div>
+      <div id="cv-bars"></div>
+    </div>
+
+    <div class="tbox anim">
+      <div class="thdr">
+        <div><div class="sec-title">オーディエンス × クリエイティブ詳細</div><div class="sec-desc">列クリックでソート</div></div>
+        <div class="vtoggle">
+          <button class="vtbtn active" id="tt-all" onclick="toggleRows(true)">全表示</button>
+          <button class="vtbtn" id="tt-top" onclick="toggleRows(false)">上位5件</button>
+        </div>
+      </div>
+      <div class="twrap"><table><thead><tr id="dt-head"></tr></thead><tbody id="dt-body"></tbody></table></div>
+    </div>
+
+    <div class="bottom-row anim">
+      <div class="ins-panel">
+        <div class="ins-hdr"><div class="ins-icon">🤖</div><div><div class="ins-title">AI インサイト</div><div class="ins-sub">自動分析 — 過去14日データ</div></div></div>
+        <div class="ins-items" id="insights"></div>
+      </div>
+      <div class="chart-box" style="margin-bottom:0;">
+        <div class="sec-title" style="margin-bottom:3px;">CPA トレンド（日次推移）</div>
+        <div class="sec-desc" style="margin-bottom:12px;">媒体別・過去14日</div>
+        <div style="position:relative;height:180px;"><canvas id="cpa-chart" role="img" aria-label="CPA daily trend"></canvas></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- PAGE: Creatives -->
+  <div class="page" id="page-creatives">
+    <div class="page-tools">
+      <div class="sbox"><span style="font-size:14px;color:var(--text-muted)">🔍</span><input type="text" placeholder="クリエイティブ名で検索..." id="cm-q" oninput="renderCMan()"></div>
+      <select class="f-sel" style="width:auto;" id="cm-st" onchange="renderCMan()">
+        <option value="all">全ステータス</option><option value="active">配信中</option><option value="paused">一時停止</option><option value="stopped">停止済</option>
+      </select>
+      <select class="f-sel" style="width:auto;" id="cm-sort" onchange="renderCMan()">
+        <option value="cv">CV数順</option><option value="cpa">CPA順</option><option value="ctr">CTR順</option>
+      </select>
+    </div>
+    <div class="cman-grid" id="cman-grid"></div>
+  </div>
+
+  <!-- PAGE: Media Report -->
+  <div class="page" id="page-media">
+    <div class="media-tabs">
+      <button class="media-tab active" onclick="switchMediaTab('meta',this)">Meta</button>
+      <button class="media-tab" onclick="switchMediaTab('tiktok',this)">TikTok</button>
+      <button class="media-tab" onclick="switchMediaTab('google',this)">Google</button>
+    </div>
+    <div id="media-content"></div>
+  </div>
+
+  <!-- PAGE: Audience -->
+  <div class="page" id="page-audience">
+    <div class="chart-box" style="margin-bottom:20px;">
+      <div class="sec-title" style="margin-bottom:14px;">オーディエンス別 CV数比較</div>
+      <div style="position:relative;height:240px;"><canvas id="aud-chart" role="img" aria-label="CV by audience"></canvas></div>
+      <div id="aud-legend" style="display:flex;gap:14px;margin-top:10px;font-size:11px;color:var(--text-secondary);"></div>
+    </div>
+    <div class="tbox">
+      <div class="thdr"><div class="sec-title">オーディエンス別パフォーマンス詳細</div></div>
+      <div class="twrap"><table><thead><tr><th>オーディエンス</th><th>媒体</th><th>CV数</th><th>CPA</th><th>CTR</th><th>CVR</th><th>インプレ</th></tr></thead><tbody id="aud-tbody"></tbody></table></div>
+    </div>
+  </div>
+</div>
+</div>
+
+<script>
+/* ── DATA ────────────────────────────────────── */
+const CR = [
+  {id:'CRT-001',name:'美容液 ビフォーアフター訴求',icon:'🧴',tc:'tp',project:'A',status:'active',
+   meta:{cv:342,cpa:2050,ctr:4.8,cvr:9.2,imp:284000},
+   tiktok:{cv:82,cpa:3600,ctr:6.2,cvr:5.8,imp:340000},
+   google:{cv:98,cpa:3100,ctr:2.8,cvr:7.1,imp:120000}},
+  {id:'CRT-002',name:'使用感 UGC風動画',icon:'💄',tc:'te',project:'A',status:'active',
+   meta:{cv:198,cpa:2840,ctr:3.5,cvr:7.4,imp:210000},
+   tiktok:{cv:145,cpa:2100,ctr:8.9,cvr:6.1,imp:512000},
+   google:{cv:182,cpa:1980,ctr:3.2,cvr:11.4,imp:98000}},
+  {id:'CRT-003',name:'成分・専門家解説バナー',icon:'✨',tc:'ta',project:'A',status:'paused',
+   meta:{cv:28,cpa:6200,ctr:1.9,cvr:3.4,imp:142000},
+   tiktok:{cv:27,cpa:4500,ctr:2.1,cvr:4.2,imp:190000},
+   google:{cv:17,cpa:4820,ctr:1.2,cvr:4.1,imp:61000}},
+  {id:'CRT-004',name:'限定割引 カウントダウン',icon:'⏰',tc:'tr2',project:'B',status:'active',
+   meta:{cv:215,cpa:2300,ctr:5.1,cvr:8.8,imp:195000},
+   tiktok:{cv:98,cpa:3200,ctr:7.4,cvr:5.5,imp:380000},
+   google:{cv:134,cpa:2500,ctr:3.8,cvr:9.2,imp:88000}},
+  {id:'CRT-005',name:'インフルエンサー訴求動画',icon:'⭐',tc:'ts',project:'B',status:'active',
+   meta:{cv:189,cpa:2650,ctr:4.2,cvr:7.9,imp:175000},
+   tiktok:{cv:312,cpa:1850,ctr:9.8,cvr:7.2,imp:620000},
+   google:{cv:67,cpa:3900,ctr:2.4,cvr:6.5,imp:72000}},
+  {id:'CRT-006',name:'比較訴求バナー',icon:'📊',tc:'tp',project:'C',status:'stopped',
+   meta:{cv:42,cpa:5100,ctr:2.2,cvr:4.8,imp:98000},
+   tiktok:{cv:18,cpa:6800,ctr:1.8,cvr:3.1,imp:145000},
+   google:{cv:31,cpa:4600,ctr:1.9,cvr:5.2,imp:55000}},
+];
+
+const ROWS = [
+  {cid:'CRT-001',cn:'ビフォーアフター',media:'Meta',aud:'30代女性',imp:284000,ctr:4.8,cvr:9.2,cv:342,cpa:2050,proj:'A'},
+  {cid:'CRT-002',cn:'UGC動画',media:'TikTok',aud:'20代女性',imp:512000,ctr:8.9,cvr:6.1,cv:145,cpa:2100,proj:'A'},
+  {cid:'CRT-002',cn:'UGC動画',media:'Google',aud:'類似オーディエンス',imp:98000,ctr:3.2,cvr:11.4,cv:182,cpa:1980,proj:'A'},
+  {cid:'CRT-001',cn:'ビフォーアフター',media:'TikTok',aud:'20代女性',imp:340000,ctr:6.2,cvr:5.8,cv:82,cpa:3600,proj:'A'},
+  {cid:'CRT-001',cn:'ビフォーアフター',media:'Google',aud:'類似オーディエンス',imp:120000,ctr:2.8,cvr:7.1,cv:98,cpa:3100,proj:'A'},
+  {cid:'CRT-003',cn:'成分解説',media:'Meta',aud:'30代女性',imp:142000,ctr:1.9,cvr:3.4,cv:28,cpa:6200,proj:'A'},
+  {cid:'CRT-003',cn:'成分解説',media:'Google',aud:'20代女性',imp:61000,ctr:1.2,cvr:4.1,cv:17,cpa:4820,proj:'A'},
+  {cid:'CRT-004',cn:'カウントダウン',media:'Meta',aud:'30代女性',imp:195000,ctr:5.1,cvr:8.8,cv:215,cpa:2300,proj:'B'},
+  {cid:'CRT-004',cn:'カウントダウン',media:'TikTok',aud:'20代女性',imp:380000,ctr:7.4,cvr:5.5,cv:98,cpa:3200,proj:'B'},
+  {cid:'CRT-005',cn:'インフルエンサー',media:'TikTok',aud:'20代女性',imp:620000,ctr:9.8,cvr:7.2,cv:312,cpa:1850,proj:'B'},
+  {cid:'CRT-005',cn:'インフルエンサー',media:'Meta',aud:'類似オーディエンス',imp:175000,ctr:4.2,cvr:7.9,cv:189,cpa:2650,proj:'B'},
+  {cid:'CRT-006',cn:'比較バナー',media:'Meta',aud:'30代女性',imp:98000,ctr:2.2,cvr:4.8,cv:42,cpa:5100,proj:'C'},
+  {cid:'CRT-006',cn:'比較バナー',media:'Google',aud:'類似オーディエンス',imp:55000,ctr:1.9,cvr:5.2,cv:31,cpa:4600,proj:'C'},
+];
+
+const AUD_ROWS = [
+  {aud:'20代女性',media:'Meta',cv:312,cpa:2100,ctr:5.8,cvr:8.4,imp:480000},
+  {aud:'20代女性',media:'TikTok',cv:557,cpa:1950,ctr:9.3,cvr:6.8,imp:1112000},
+  {aud:'20代女性',media:'Google',cv:199,cpa:2800,ctr:3.1,cvr:9.1,imp:159000},
+  {aud:'30代女性',media:'Meta',cv:585,cpa:2380,ctr:4.2,cvr:8.1,imp:524000},
+  {aud:'30代女性',media:'Google',cv:146,cpa:3500,ctr:2.5,cvr:7.8,imp:98000},
+  {aud:'類似オーディエンス',media:'Meta',cv:189,cpa:2650,ctr:3.9,cvr:7.4,imp:175000},
+  {aud:'類似オーディエンス',media:'Google',cv:213,cpa:2200,ctr:3.3,cvr:10.2,imp:153000},
+];
+
+const MEDIA_D = {
+  meta:{cv:796,cpa:2380,ctr:4.2,cvr:8.1,imp:1178000,spend:1894480,trend:[2800,2650,2500,2600,2420,2350,2280,2250,2200,2180,2150,2100,2050,2050]},
+  tiktok:{cv:180,cpa:2680,ctr:7.8,cvr:6.0,imp:952000,spend:482400,trend:[3200,3100,3000,2950,2900,2800,2750,2700,2680,2650,2700,2680,2660,2680]},
+  google:{cv:308,cpa:2540,ctr:2.8,cvr:8.5,imp:331000,spend:782320,trend:[3500,3300,3100,3200,2900,2800,2700,2650,2600,2550,2500,2480,2520,2540]},
+};
+
+const INSIGHTS_D = [
+  {dot:'dg',text:'<strong>CRT-001（ビフォーアフター）× Meta × 30代女性</strong> がCV数・CPA両面で最優秀。予算シフトを推奨。'},
+  {dot:'da',text:'<strong>TikTokのCTRは全媒体最高（8.9〜9.8%）</strong> だがCVRが低い傾向。LPとの訴求ミスマッチの可能性あり。'},
+  {dot:'dr',text:'<strong>CRT-003（成分解説）</strong> は全媒体でCPA悪化・CV数低迷。配信停止または改修を早急に検討。'},
+];
+
+/* ── STATE ───────────────────────────────────── */
+let curView='grid', showAll=true, sCol='cv', sDir=-1, cSCol='cv', cSDir=-1;
+let cpaChart=null, audChart=null, mChart=null, curMedia='meta';
+
+/* ── FILTER ──────────────────────────────────── */
+function gf(){return{proj:document.getElementById('f-project').value,media:document.getElementById('f-media').value,aud:document.getElementById('f-aud').value,period:document.getElementById('f-period').value};}
+function fRows(rows){const f=gf();return rows.filter(r=>(f.proj==='all'||r.proj===f.proj)&&(f.media==='all'||r.media===f.media)&&(f.aud==='all'||r.aud.includes(f.aud)));}
+function fCR(){const f=gf();return CR.filter(c=>(f.proj==='all'||c.project===f.proj));}
+function cMetrics(c){const f=gf();const ks=f.media==='all'?['meta','tiktok','google']:[f.media.toLowerCase()];let cv=0,sp=0,imp=0,cs=0,vs=0,n=0;ks.forEach(k=>{if(!c[k])return;cv+=c[k].cv;sp+=c[k].cv*c[k].cpa;imp+=c[k].imp;cs+=c[k].ctr;vs+=c[k].cvr;n++;});return{cv,cpa:cv>0?Math.round(sp/cv):0,ctr:n?+(cs/n).toFixed(1):0,cvr:n?+(vs/n).toFixed(1):0,imp};}
+
+function applyFilters(){
+  const f=gf();
+  const proj=document.getElementById('f-project');
+  const pl=proj.options[proj.selectedIndex].text;
+  document.getElementById('pg-meta').textContent=`${pl} ／ 過去${f.period}日間 ／ ${f.aud==='all'?'全オーディエンス':f.aud}`;
+  renderKPI();renderCGrid();renderDetail();renderBars();renderInsights();
+}
+
+/* ── KPI ─────────────────────────────────────── */
+function renderKPI(){
+  const rows=fRows(ROWS);
+  if(!rows.length){['cv','cpa','ctr','cvr'].forEach(k=>{document.getElementById('k-'+k).textContent='—';document.getElementById('k-'+k+'-d').textContent='';});return;}
+  const tcv=rows.reduce((s,r)=>s+r.cv,0);
+  const sp=rows.reduce((s,r)=>s+r.cv*r.cpa,0);
+  const acpa=Math.round(sp/tcv);
+  const actr=(rows.reduce((s,r)=>s+r.ctr,0)/rows.length).toFixed(2);
+  const acvr=(rows.reduce((s,r)=>s+r.cvr,0)/rows.length).toFixed(2);
+  document.getElementById('k-cv').textContent=tcv.toLocaleString();
+  document.getElementById('k-cpa').textContent='¥'+acpa.toLocaleString();
+  document.getElementById('k-ctr').textContent=actr+'%';
+  document.getElementById('k-cvr').textContent=acvr+'%';
+  document.getElementById('k-cv-d').textContent='↑ +18.3% 先週比';
+  document.getElementById('k-cpa-d').textContent='↓ −7.2% 改善';
+  document.getElementById('k-ctr-d').textContent='↓ −0.4pt 先週比';
+  document.getElementById('k-cvr-d').textContent='↑ +1.1pt 先週比';
+}
+
+/* ── CREATIVE GRID ───────────────────────────── */
+function renderCGrid(){
+  const f=gf();const list=fCR();
+  const wm=list.map(c=>({...c,_m:cMetrics(c)}));
+  wm.sort((a,b)=>b._m.cv-a._m.cv);
+  const bestId=wm.length?wm[0].id:'';
+  const ks=f.media==='all'?['meta','tiktok','google']:[f.media.toLowerCase()];
+
+  // grid
+  const grid=document.getElementById('view-grid');
+  if(!wm.length){grid.innerHTML='<div class="no-data" style="grid-column:1/-1">条件に一致するクリエイティブがありません</div>';}
+  else{
+    grid.innerHTML=wm.map(c=>{
+      const isBest=c.id===bestId;
+      const mcols=ks.map(k=>{if(!c[k])return'';const lbl=k==='meta'?'Meta':k==='tiktok'?'TikTok':'Google';const bc=k==='meta'?'bm':k==='tiktok'?'bt':'bg2';return`<div class="mcol"><div class="mbr"><span class="mbadge ${bc}">${lbl}</span></div><div class="mpv">${c[k].cv}</div><div class="mmn">CV数</div><div class="msub">¥${c[k].cpa.toLocaleString()} CPA</div></div>`;}).join('');
+      const tags=buildTags(c,ks);
+      return`<div class="ccard${isBest?' best':''}" onclick="openModal('${c.id}')"><div class="cthumb ${c.tc}"><div class="thumb-tl"><span class="cid-lbl">${c.id}</span>${isBest?'<span class="best-lbl">★ BEST</span>':''}</div><div class="ticon">${c.icon}</div></div><div class="cbody"><div class="cname">${c.name}</div><div class="mcompare" style="grid-template-columns:repeat(${ks.length},1fr)">${mcols}</div><div class="wtags">${tags}</div></div></div>`;
+    }).join('');
+  }
+
+  // table headers
+  const head=document.getElementById('ct-head');
+  const tcols=[['name','クリエイティブ'],['cv','CV数'],['cpa','CPA'],['ctr','CTR'],['cvr','CVR'],['imp','インプレ']];
+  head.innerHTML=tcols.map(([k,l])=>{const a=cSCol===k?(cSDir>0?'↑':'↓'):'↕';return`<th onclick="sortCT('${k}')">${l}<span class="sarrow${cSCol===k?' on':''}">${a}</span></th>`;}).join('');
+
+  const sorted=[...wm].sort((a,b)=>{const va=a._m[cSCol]??a.name,vb=b._m[cSCol]??b.name;return cSDir*(va>vb?1:va<vb?-1:0);});
+  document.getElementById('ct-body').innerHTML=sorted.map(c=>{const m=c._m;return`<tr onclick="openModal('${c.id}')" style="cursor:pointer"><td>${c.name}</td><td class="num">${m.cv.toLocaleString()}</td><td class="num">¥${m.cpa.toLocaleString()}</td><td class="num">${m.ctr}%</td><td class="num">${m.cvr}%</td><td class="num">${m.imp.toLocaleString()}</td></tr>`;}).join('');
+}
+
+function buildTags(c,ks){
+  const t=[];
+  if(ks.includes('meta')&&c.meta&&c.meta.cv>=200)t.push('<span class="wtag tb2">✓ Meta CV強い</span>');
+  if(ks.includes('tiktok')&&c.tiktok&&c.tiktok.ctr>=6)t.push('<span class="wtag tb2">✓ TikTok CTR高い</span>');
+  if(ks.includes('google')&&c.google&&c.google.cpa<2500)t.push('<span class="wtag tg">✓ Google CPA最安</span>');
+  if(ks.includes('meta')&&c.meta&&c.meta.cpa>5000)t.push('<span class="wtag tred">△ Meta CPA悪化</span>');
+  if(!t.length)t.push('<span class="wtag tamb">→ パフォーマンス要確認</span>');
+  return t.join('');
+}
+
+function sortCT(col){if(cSCol===col)cSDir*=-1;else{cSCol=col;cSDir=-1;}renderCGrid();}
+function switchView(v){curView=v;document.getElementById('view-grid').style.display=v==='grid'?'grid':'none';document.getElementById('view-table').style.display=v==='table'?'block':'none';document.getElementById('vt-g').classList.toggle('active',v==='grid');document.getElementById('vt-t').classList.toggle('active',v==='table');}
+
+/* ── DETAIL TABLE ────────────────────────────── */
+const DCOLS=[
+  {k:'cn',l:'クリエイティブ',f:v=>v},{k:'media',l:'媒体',f:v=>`<span class="mini-badge ${v==='Meta'?'bm':v==='TikTok'?'bt':'bg2'}">${v}</span>`},
+  {k:'aud',l:'オーディエンス',f:v=>v},{k:'imp',l:'インプレ',f:v=>v.toLocaleString(),n:true},
+  {k:'ctr',l:'CTR',f:v=>v+'%',n:true},{k:'cvr',l:'CVR',f:v=>v+'%',n:true},
+  {k:'cv',l:'CV数',f:v=>v.toLocaleString(),n:true},{k:'cpa',l:'CPA',f:v=>'¥'+v.toLocaleString(),n:true},
+];
+
+function renderDetail(){
+  const rows=fRows(ROWS);
+  const head=document.getElementById('dt-head');
+  head.innerHTML=DCOLS.map(c=>{const a=sCol===c.k?(sDir>0?'↑':'↓'):'↕';return`<th onclick="sortDT('${c.k}')">${c.l}<span class="sarrow${sCol===c.k?' on':''}">${a}</span></th>`;}).join('');
+  if(!rows.length){document.getElementById('dt-body').innerHTML='<tr><td colspan="8" class="no-data">条件に一致するデータがありません</td></tr>';return;}
+  const cvs=rows.map(r=>r.cv),cpas=rows.map(r=>r.cpa),ctrs=rows.map(r=>r.ctr);
+  const mxCV=Math.max(...cvs),mnCV=Math.min(...cvs),mnCPA=Math.min(...cpas),mxCPA=Math.max(...cpas),mxCTR=Math.max(...ctrs);
+  const sorted=[...rows].sort((a,b)=>sDir*(a[sCol]>b[sCol]?1:a[sCol]<b[sCol]?-1:0));
+  const disp=showAll?sorted:sorted.slice(0,5);
+  document.getElementById('dt-body').innerHTML=disp.map(r=>DCOLS.map(c=>{let cls=c.n?'num':'';if(c.k==='cv'&&r.cv===mxCV)cls+=' best-c';if(c.k==='cv'&&r.cv===mnCV)cls+=' worst-c';if(c.k==='cpa'&&r.cpa===mnCPA)cls+=' best-c';if(c.k==='cpa'&&r.cpa===mxCPA)cls+=' worst-c';if(c.k==='ctr'&&r.ctr===mxCTR)cls+=' best-c';return`<td class="${cls.trim()}">${c.f(r[c.k])}</td>`;}).join('')).map(cells=>`<tr>${cells}</tr>`).join('');
+}
+
+function sortDT(col){if(sCol===col)sDir*=-1;else{sCol=col;sDir=-1;}renderDetail();}
+function toggleRows(all){showAll=all;document.getElementById('tt-all').classList.toggle('active',all);document.getElementById('tt-top').classList.toggle('active',!all);renderDetail();}
+
+/* ── CV BARS ─────────────────────────────────── */
+function renderBars(){
+  const rows=fRows(ROWS);const f=gf();
+  const tot={Meta:0,TikTok:0,Google:0};
+  rows.forEach(r=>{if(tot[r.media]!==undefined)tot[r.media]+=r.cv;});
+  const total=Object.values(tot).reduce((s,v)=>s+v,0);
+  document.getElementById('cv-ttl').textContent=`全媒体合計 ${total.toLocaleString()} CV`;
+  const defs=[{k:'Meta',cl:'bf-m',bc:'bm'},{k:'Google',cl:'bf-g',bc:'bg2'},{k:'TikTok',cl:'bf-t',bc:'bt'}].filter(d=>f.media==='all'||d.k===f.media);
+  document.getElementById('cv-bars').innerHTML=defs.map(d=>{const v=tot[d.k]||0;const p=total>0?Math.round(v/total*100):0;return`<div class="bar-row"><div class="bar-lbl"><span class="mini-badge ${d.bc}">${d.k}</span></div><div class="bar-track"><div class="bar-fill ${d.cl}" style="width:${p}%"></div></div><div class="bar-val">${v.toLocaleString()} CV</div><div class="bar-pct">${p}%</div></div>`;}).join('');
+}
+
+/* ── INSIGHTS ────────────────────────────────── */
+function renderInsights(){document.getElementById('insights').innerHTML=INSIGHTS_D.map(i=>`<div class="ins-item"><div class="idot ${i.dot}"></div><div class="itext">${i.text}</div></div>`).join('');}
+
+/* ── CPA CHART ───────────────────────────────── */
+function initCPAChart(){
+  const labels=Array.from({length:14},(_,i)=>{const d=new Date();d.setDate(d.getDate()-13+i);return`${d.getMonth()+1}/${d.getDate()}`;});
+  const ctx=document.getElementById('cpa-chart').getContext('2d');
+  if(cpaChart)cpaChart.destroy();
+  cpaChart=new Chart(ctx,{
+    type:'line',
+    data:{labels,datasets:[
+      {label:'Meta',data:MEDIA_D.meta.trend,borderColor:'#0066FF',backgroundColor:'rgba(0,102,255,0.06)',tension:0.4,borderWidth:2,pointRadius:0,pointHoverRadius:4,fill:true},
+      {label:'TikTok',data:MEDIA_D.tiktok.trend,borderColor:'#888',backgroundColor:'rgba(136,136,136,0.05)',tension:0.4,borderWidth:2,pointRadius:0,pointHoverRadius:4,borderDash:[4,3],fill:true},
+      {label:'Google',data:MEDIA_D.google.trend,borderColor:'#E8400C',backgroundColor:'rgba(232,64,12,0.05)',tension:0.4,borderWidth:2,pointRadius:0,pointHoverRadius:4,borderDash:[2,4],fill:true},
+    ]},
+    options:{responsive:true,maintainAspectRatio:false,interaction:{mode:'index',intersect:false},plugins:{legend:{display:false},tooltip:{backgroundColor:'#1A1916',titleColor:'rgba(255,255,255,0.6)',bodyColor:'#fff',padding:10,cornerRadius:8,callbacks:{label:c=>`${c.dataset.label}: ¥${c.raw.toLocaleString()}`}}},scales:{x:{grid:{color:'rgba(0,0,0,0.05)'},ticks:{font:{size:9},color:'#A09D97',maxRotation:0}},y:{grid:{color:'rgba(0,0,0,0.05)'},ticks:{font:{size:9},color:'#A09D97',callback:v=>'¥'+v.toLocaleString()},min:1500}}}
+  });
+}
+
+/* ── MODAL ───────────────────────────────────── */
+function openModal(id){
+  const c=CR.find(x=>x.id===id);if(!c)return;
+  const m=c.meta,t=c.tiktok,g=c.google;
+  const tcv=(m?.cv||0)+(t?.cv||0)+(g?.cv||0);
+  const tsp=(m?.cv*m?.cpa||0)+(t?.cv*t?.cpa||0)+(g?.cv*g?.cpa||0);
+  const acpa=tcv>0?Math.round(tsp/tcv):0;
+  const aimp=(m?.imp||0)+(t?.imp||0)+(g?.imp||0);
+  const smap={active:'配信中',paused:'一時停止',stopped:'停止済'};
+  const scls={active:'s-active',paused:'s-paused',stopped:'s-stopped'};
+
+  const mkeys=[['meta','Meta','bm',m],['tiktok','TikTok','bt',t],['google','Google','bg2',g]].filter(x=>x[3]);
+  const mcards=mkeys.map(([k,lbl,bc,d])=>`
+    <div style="background:var(--bg);border-radius:var(--radius-md);padding:12px 14px;">
+      <div style="margin-bottom:8px;"><span class="mini-badge ${bc}">${lbl}</span></div>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:6px;">
+        ${[['CV数',d.cv.toLocaleString()],['CPA','¥'+d.cpa.toLocaleString()],['CTR',d.ctr+'%'],['CVR',d.cvr+'%']].map(([l,v])=>`<div><div style="font-size:9px;color:var(--text-muted);text-transform:uppercase;letter-spacing:0.06em;margin-bottom:2px">${l}</div><div style="font-size:15px;font-weight:600;font-feature-settings:'tnum'">${v}</div></div>`).join('')}
+      </div>
+    </div>`).join('');
+
+  document.getElementById('modal-inner').innerHTML=`
+    <div class="modal-hdr">
+      <div>
+        <div class="modal-title">${c.name}</div>
+        <div class="modal-meta">${c.id} &nbsp;·&nbsp; <span class="sbadge ${scls[c.status]}">${smap[c.status]}</span></div>
+      </div>
+      <button class="modal-close" onclick="closeModal()">✕</button>
+    </div>
+    <div class="modal-body">
+      <div class="modal-kpis">
+        <div class="mkpi"><div class="mkpi-lbl">CV数合計</div><div class="mkpi-val">${tcv.toLocaleString()}</div></div>
+        <div class="mkpi"><div class="mkpi-lbl">CPA平均</div><div class="mkpi-val">¥${acpa.toLocaleString()}</div></div>
+        <div class="mkpi"><div class="mkpi-lbl">総インプレ</div><div class="mkpi-val">${(aimp/10000).toFixed(1)}万</div></div>
+      </div>
+      <div class="msec">媒体別詳細</div>
+      <div style="display:grid;grid-template-columns:repeat(${mkeys.length},1fr);gap:10px;margin-bottom:18px;">${mcards}</div>
+      <div class="msec">CV数トレンド（模擬データ）</div>
+      <div style="position:relative;height:200px;"><canvas id="modal-ch" role="img" aria-label="CV trend"></canvas></div>
+    </div>`;
+
+  document.getElementById('modal').classList.add('open');
+  setTimeout(()=>{
+    const ctx=document.getElementById('modal-ch').getContext('2d');
+    const labels=Array.from({length:14},(_,i)=>{const d=new Date();d.setDate(d.getDate()-13+i);return`${d.getMonth()+1}/${d.getDate()}`;});
+    const s=id.charCodeAt(4)||1;
+    const mk=v=>Array.from({length:14},(_,i)=>Math.max(0,Math.round(v/14+Math.sin(i*0.8+s)*v/28)));
+    const ds=[m&&{label:'Meta',data:mk(m.cv),backgroundColor:'rgba(0,102,255,0.75)',borderRadius:3},t&&{label:'TikTok',data:mk(t.cv),backgroundColor:'rgba(80,80,80,0.65)',borderRadius:3},g&&{label:'Google',data:mk(g.cv),backgroundColor:'rgba(232,64,12,0.7)',borderRadius:3}].filter(Boolean);
+    new Chart(ctx,{type:'bar',data:{labels,datasets:ds},options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false},tooltip:{backgroundColor:'#1A1916',bodyColor:'#fff',cornerRadius:8}},scales:{x:{grid:{display:false},ticks:{font:{size:9},color:'#A09D97'}},y:{grid:{color:'rgba(0,0,0,0.05)'},ticks:{font:{size:9},color:'#A09D97'}}}}});
+  },60);
+}
+
+function closeModal(){document.getElementById('modal').classList.remove('open');}
+
+/* ── CREATIVE MANAGE ─────────────────────────── */
+function renderCMan(){
+  const q=document.getElementById('cm-q').value.toLowerCase();
+  const st=document.getElementById('cm-st').value;
+  const so=document.getElementById('cm-sort').value;
+  let list=CR.filter(c=>{if(q&&!c.name.toLowerCase().includes(q)&&!c.id.toLowerCase().includes(q))return false;if(st!=='all'&&c.status!==st)return false;return true;});
+  list=list.sort((a,b)=>{const ma=cMetrics(a),mb=cMetrics(b);return so==='cv'?mb.cv-ma.cv:so==='cpa'?ma.cpa-mb.cpa:mb.ctr-ma.ctr;});
+  const sm={active:['配信中','s-active'],paused:['一時停止','s-paused'],stopped:['停止済','s-stopped']};
+  document.getElementById('cman-grid').innerHTML=!list.length?'<div class="no-data" style="grid-column:1/-1">条件に一致するクリエイティブがありません</div>':list.map(c=>{const m=cMetrics(c);const[sl,sc]=sm[c.status];return`<div class="cman-card" onclick="openModal('${c.id}')"><div class="cman-thumb ${c.tc}">${c.icon}</div><div class="cman-body"><div class="cman-name">${c.name}</div><div class="cman-id">${c.id} · 案件${c.project}</div><div class="cman-stats"><div class="cman-stat"><span class="cs-lbl">CV数</span><span class="cs-val">${m.cv.toLocaleString()}</span></div><div class="cman-stat"><span class="cs-lbl">CPA</span><span class="cs-val">¥${m.cpa.toLocaleString()}</span></div><div class="cman-stat"><span class="cs-lbl">CTR</span><span class="cs-val">${m.ctr}%</span></div></div><span class="sbadge ${sc}">${sl}</span></div></div>`;}).join('');
+}
+
+/* ── MEDIA REPORT ────────────────────────────── */
+function renderMediaRep(key){
+  const d=MEDIA_D[key];const lbl={meta:'Meta',tiktok:'TikTok',google:'Google'}[key];
+  const col={meta:'#0066FF',tiktok:'#555',google:'#E8400C'}[key];
+  document.getElementById('media-content').innerHTML=`
+    <div class="mrep-kpis">
+      ${[['CV数',d.cv.toLocaleString()],['CPA','¥'+d.cpa.toLocaleString()],['CTR',d.ctr+'%'],['CVR',d.cvr+'%']].map(([l,v])=>`<div class="kpi-card"><div class="kpi-lbl">${l}</div><div class="kpi-val">${v}</div></div>`).join('')}
+    </div>
+    <div class="chart-box">
+      <div class="sec-title" style="margin-bottom:3px;">CPA 日次推移（${lbl}）</div>
+      <div class="sec-desc" style="margin-bottom:12px;">インプレ: ${(d.imp/10000).toFixed(0)}万 ／ 消化: ¥${(d.spend/10000).toFixed(0)}万</div>
+      <div style="position:relative;height:200px;"><canvas id="mc" role="img" aria-label="${lbl} CPA trend"></canvas></div>
+    </div>
+    <div class="tbox">
+      <div class="thdr"><div class="sec-title">${lbl} クリエイティブ別成果</div></div>
+      <div class="twrap"><table><thead><tr><th>クリエイティブ</th><th>CV数</th><th>CPA</th><th>CTR</th><th>CVR</th><th>インプレ</th></tr></thead>
+      <tbody>${CR.filter(c=>c[key]).map(c=>{const md=c[key];return`<tr onclick="openModal('${c.id}')" style="cursor:pointer"><td>${c.name}</td><td class="num">${md.cv.toLocaleString()}</td><td class="num">¥${md.cpa.toLocaleString()}</td><td class="num">${md.ctr}%</td><td class="num">${md.cvr}%</td><td class="num">${md.imp.toLocaleString()}</td></tr>`;}).join('')}</tbody></table></div>
+    </div>`;
+  setTimeout(()=>{
+    const ctx=document.getElementById('mc');if(!ctx)return;
+    if(mChart)mChart.destroy();
+    const labels=Array.from({length:14},(_,i)=>{const dd=new Date();dd.setDate(dd.getDate()-13+i);return`${dd.getMonth()+1}/${dd.getDate()}`;});
+    mChart=new Chart(ctx.getContext('2d'),{type:'line',data:{labels,datasets:[{label:'CPA',data:d.trend,borderColor:col,backgroundColor:col+'18',tension:0.4,borderWidth:2.5,pointRadius:3,pointBackgroundColor:col,fill:true}]},options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false},tooltip:{backgroundColor:'#1A1916',bodyColor:'#fff',cornerRadius:8,callbacks:{label:c=>'CPA: ¥'+c.raw.toLocaleString()}}},scales:{x:{grid:{color:'rgba(0,0,0,0.05)'},ticks:{font:{size:9},color:'#A09D97'}},y:{grid:{color:'rgba(0,0,0,0.05)'},ticks:{font:{size:9},color:'#A09D97',callback:v=>'¥'+v.toLocaleString()}}}}});
+  },60);
+}
+
+function switchMediaTab(k,el){curMedia=k;document.querySelectorAll('.media-tab').forEach(t=>t.classList.remove('active'));el.classList.add('active');renderMediaRep(k);}
+
+/* ── AUDIENCE ────────────────────────────────── */
+function initAudChart(){
+  const ctx=document.getElementById('aud-chart').getContext('2d');
+  if(audChart)audChart.destroy();
+  const segs=[...new Set(AUD_ROWS.map(r=>r.aud))];
+  const medias=['Meta','TikTok','Google'];
+  const cols={Meta:'#0066FF',TikTok:'#888',Google:'#E8400C'};
+  audChart=new Chart(ctx,{type:'bar',data:{labels:segs,datasets:medias.map(m=>({label:m,data:segs.map(s=>{const r=AUD_ROWS.find(x=>x.aud===s&&x.media===m);return r?r.cv:0;}),backgroundColor:cols[m]+'CC',borderRadius:4}))},options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false},tooltip:{backgroundColor:'#1A1916',bodyColor:'#fff',cornerRadius:8}},scales:{x:{grid:{display:false},ticks:{font:{size:11},color:'#6B6861'}},y:{grid:{color:'rgba(0,0,0,0.05)'},ticks:{font:{size:9},color:'#A09D97'}}}}});
+  document.getElementById('aud-legend').innerHTML=medias.map(m=>`<span style="display:flex;align-items:center;gap:5px;"><span style="width:10px;height:10px;border-radius:2px;background:${cols[m]};display:inline-block;"></span>${m}</span>`).join('');
+  document.getElementById('aud-tbody').innerHTML=AUD_ROWS.map(r=>`<tr><td>${r.aud}</td><td><span class="mini-badge ${r.media==='Meta'?'bm':r.media==='TikTok'?'bt':'bg2'}">${r.media}</span></td><td class="num">${r.cv.toLocaleString()}</td><td class="num">¥${r.cpa.toLocaleString()}</td><td class="num">${r.ctr}%</td><td class="num">${r.cvr}%</td><td class="num">${r.imp.toLocaleString()}</td></tr>`).join('');
+}
+
+/* ── PAGE NAV ────────────────────────────────── */
+const PT={dashboard:'クリエイティブ横断分析',creatives:'クリエイティブ管理',media:'媒体別レポート',audience:'オーディエンス分析'};
+function showPage(id,btn){
+  document.querySelectorAll('.page').forEach(p=>p.classList.remove('active'));
+  document.querySelectorAll('.nav-item').forEach(n=>n.classList.remove('active'));
+  document.getElementById('page-'+id).classList.add('active');
+  btn.classList.add('active');
+  document.getElementById('pg-title').textContent=PT[id];
+  if(id==='creatives')renderCMan();
+  if(id==='media'){renderMediaRep(curMedia);}
+  if(id==='audience'){setTimeout(()=>initAudChart(),50);}
+}
+
+/* ── CSV ─────────────────────────────────────── */
+function exportCSV(){
+  const rows=fRows(ROWS);
+  const hdr=['クリエイティブID','クリエイティブ名','媒体','オーディエンス','インプレ','CTR','CVR','CV数','CPA'];
+  const data=rows.map(r=>[r.cid,r.cn,r.media,r.aud,r.imp,r.ctr,r.cvr,r.cv,r.cpa]);
+  const csv=[hdr,...data].map(r=>r.join(',')).join('\n');
+  const a=document.createElement('a');a.href=URL.createObjectURL(new Blob(['\uFEFF'+csv],{type:'text/csv;charset=utf-8'}));
+  a.download=`ad_report_${new Date().toISOString().slice(0,10)}.csv`;a.click();
+  showToast('CSVをダウンロードしました');
+}
+
+/* ── TOAST ───────────────────────────────────── */
+let tt;function showToast(msg){const t=document.getElementById('toast');t.textContent=msg;t.classList.add('show');clearTimeout(tt);tt=setTimeout(()=>t.classList.remove('show'),2800);}
+
+/* ── LIVE CLOCK ──────────────────────────────── */
+setInterval(()=>{const m=Math.floor(Math.random()*3)+1;document.getElementById('last-upd').textContent=`最終取得: ${m}分前`;},30000);
+
+/* ── INIT ────────────────────────────────────── */
+document.addEventListener('DOMContentLoaded',()=>{renderKPI();renderCGrid();renderDetail();renderBars();renderInsights();initCPAChart();});
+document.addEventListener('keydown',e=>{if(e.key==='Escape')closeModal();});
+</script>
+</body>
+</html>
